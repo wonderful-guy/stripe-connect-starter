@@ -1,0 +1,72 @@
+{
+  "name": "stripe-connect-starter",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Clone-and-run marketplace starter on Stripe Connect: seller onboarding, destination charges with a platform fee, webhook inbox and a double-entry ledger. Works offline in demo mode.",
+  "keywords": [
+    "stripe",
+    "stripe-connect",
+    "marketplace",
+    "payments",
+    "webhooks",
+    "ledger",
+    "double-entry",
+    "express",
+    "react",
+    "sqlite"
+  ],
+  "license": "MIT",
+  "author": "Roman Baranov",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wonderful-guy/stripe-connect-starter.git"
+  },
+  "homepage": "https://github.com/wonderful-guy/stripe-connect-starter#readme",
+  "bugs": {
+    "url": "https://github.com/wonderful-guy/stripe-connect-starter/issues"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "build": "vite build --config src/client/vite.config.ts && tsup",
+    "start": "npm run build && node --disable-warning=ExperimentalWarning dist/server/index.js",
+    "dev": "tsx watch --exclude ./data/** src/server/index.ts --dev",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "tsup": {
+    "entry": [
+      "src/server/index.ts"
+    ],
+    "format": [
+      "esm"
+    ],
+    "target": "node22",
+    "outDir": "dist/server",
+    "external": [
+      "vite"
+    ],
+    "removeNodeProtocol": false,
+    "clean": true
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "stripe": "^23.2.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "tsup": "^8.5.1",
+    "tsx": "^4.23.15",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  }
+}
