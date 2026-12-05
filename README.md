@@ -28,7 +28,7 @@ npm install
 npm start
 ```
 
-Open http://localhost:4242. You are in demo mode with three sample sellers and a few payments. Click **Simulate webhook events** in the yellow banner to fire a payment, dispute or payout.
+Open http://localhost:4242. You are in demo mode with three sample sellers and a few payments. Click **Simulate webhook events** in the top bar to fire a payment, dispute or payout.
 
 `npm run dev` starts the same server with hot reload for the React app and auto restart for the server, still on port 4242.
 
@@ -160,7 +160,7 @@ Main files:
 - `src/server/ledger.ts`: double-entry ledger with idempotent posting.
 - `src/server/fees.ts`: fee and refund math in integer minor units.
 - `src/server/config.ts`: env parsing and the live-key guard.
-- `src/client/`: Vite + React UI.
+- `src/client/`: Vite + React UI. Design tokens and all styles are in `styles.css`, shared pieces (buttons, toasts, dialog, skeletons, bar chart) in `ui.tsx`. Inter is bundled, so the UI makes no external requests.
 
 ## API
 

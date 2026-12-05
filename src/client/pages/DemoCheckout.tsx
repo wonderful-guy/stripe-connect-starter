@@ -3,6 +3,7 @@ import { api } from '../api';
 import { Notice } from '../components';
 import { money } from '../format';
 import { useData } from '../hooks';
+import { Button, Icon, Skeleton } from '../ui';
 
 interface FakeSession {
   id: string;
@@ -37,12 +38,37 @@ export function DemoCheckout({ sessionId }: { sessionId: string }) {
 
   return (
     <div className="hosted">
-      <div className="hosted-tag">Fake Stripe Checkout (demo mode)</div>
-      {error && <Notice kind="error">{error}</Notice>}
+      <div className="hosted-bar">
+        <span className="hosted-tag">
+          <span className="mode-dot" aria-hidden="true" />
+          Fake Stripe Checkout (demo mode)
+        </span>
+      </div>
+      {error && (
+        <div className="hosted-narrow">
+          <Notice kind="error">{error}</Notice>
+        </div>
+      )}
+      {!s && !error && (
+        <div className="hosted-grid" aria-hidden="true">
+          <div className="skeleton-stack">
+            <Skeleton w="30%" />
+            <Skeleton w="55%" h={40} r={10} />
+            <Skeleton h={90} r={12} />
+          </div>
+          <div className="card hosted-form">
+            <Skeleton h={40} r={8} />
+            <Skeleton h={40} r={8} />
+            <Skeleton h={40} r={8} />
+            <Skeleton h={48} r={10} />
+          </div>
+        </div>
+      )}
       {s && (
-        <div className="hosted-grid">
+        <div className="hosted-grid page">
           <section className="hosted-summary">
-            <a className="muted small" href={s.cancelUrl}>
+            <a className="back-link" href={s.cancelUrl}>
+              <Icon name="arrowLeft" size={14} />
               Back
             </a>
             <p className="muted">Pay {s.sellerName}</p>
@@ -51,7 +77,7 @@ export function DemoCheckout({ sessionId }: { sessionId: string }) {
               {s.lineItems.map((l) => (
                 <li key={l.name}>
                   <span>{l.name}</span>
-                  <span>{money(l.amount, s.currency)}</span>
+                  <span className="num">{money(l.amount, s.currency)}</span>
                 </li>
               ))}
             </ul>
@@ -67,20 +93,20 @@ export function DemoCheckout({ sessionId }: { sessionId: string }) {
                 </label>
                 <label>
                   Card information
-                  <input value="4242 4242 4242 4242" readOnly aria-describedby="card-note" />
+                  <input value="4242 4242 4242 4242" readOnly aria-describedby="card-note" className="mono-input" />
                 </label>
                 <div className="split">
-                  <input value="12 / 34" readOnly aria-label="Expiry" />
-                  <input value="123" readOnly aria-label="CVC" />
+                  <input value="12 / 34" readOnly aria-label="Expiry" className="mono-input" />
+                  <input value="123" readOnly aria-label="CVC" className="mono-input" />
                 </div>
-                <p id="card-note" className="muted tiny">
+                <p id="card-note" className="help">
                   These fields are fixed. Nothing you type here is sent anywhere. In test mode the real Stripe page
                   collects card details and they never reach your server.
                 </p>
                 {payError && <Notice kind="error">{payError}</Notice>}
-                <button className="btn btn-block btn-pay" onClick={pay} disabled={busy}>
+                <Button variant="dark" size="lg" block icon="lock" className="btn-pay" onClick={pay} loading={busy}>
                   {busy ? 'Processing...' : `Pay ${money(s.amountTotal, s.currency)}`}
-                </button>
+                </Button>
               </>
             )}
           </section>

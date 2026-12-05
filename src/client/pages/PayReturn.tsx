@@ -3,6 +3,7 @@ import { api, type Payment } from '../api';
 import { Notice } from '../components';
 import { money } from '../format';
 import { Link } from '../router';
+import { Icon } from '../ui';
 
 /**
  * Stripe redirects the buyer here after Checkout. The redirect proves nothing
@@ -37,41 +38,54 @@ export function PayReturn({ sessionId }: { sessionId: string | null }) {
     };
   }, [sessionId]);
 
-  if (!sessionId) return <Notice kind="error">Missing session_id.</Notice>;
-  if (error) return <Notice kind="error">{error}</Notice>;
+  if (!sessionId || error)
+    return (
+      <div className="narrow">
+        <Notice kind="error">{error ?? 'Missing session_id.'}</Notice>
+        <Link className="btn btn-secondary" href="/">
+          <Icon name="arrowLeft" />
+          <span>Back to the marketplace</span>
+        </Link>
+      </div>
+    );
 
   const confirmed =
     payment && payment.status !== 'pending' && payment.status !== 'expired' && payment.status !== 'failed';
   return (
     <div className="pay-layout">
-      <div className="card pay-card center">
+      <div className="card pay-card center" aria-live="polite">
         {!confirmed && !gaveUp && (
-          <>
-            <div className="spinner" aria-hidden="true" />
+          <div className="state">
+            <div className="pulse-ring" aria-hidden="true">
+              <div className="spinner" />
+            </div>
             <h1>Confirming your payment</h1>
             <p className="muted">Waiting for Stripe's webhook. The redirect alone is not proof of payment.</p>
-          </>
+          </div>
         )}
         {!confirmed && gaveUp && (
-          <>
+          <div className="state">
+            <div className="state-icon state-warn" aria-hidden="true">
+              <Icon name="clock" size={28} />
+            </div>
             <h1>Still waiting</h1>
             <p className="muted">
               The webhook has not arrived yet. If you are in test mode, check that{' '}
               <code className="mono">stripe listen</code> is running.
             </p>
-          </>
+          </div>
         )}
         {confirmed && payment && (
-          <>
+          <div className="state">
             <svg className="check" viewBox="0 0 48 48" aria-hidden="true">
               <circle cx="24" cy="24" r="24" />
-              <path d="M14 25l7 7 13-15" />
+              <path d="M14 25l7 7 13-15" pathLength="1" />
             </svg>
             <h1>Payment confirmed</h1>
             <p className="muted">
               {money(payment.total, payment.currency)} to {payment.sellerName}. Confirmed by webhook.
             </p>
-            <dl className="summary left">
+            <dl className="summary left receipt">
               <div>
                 <dt>Amount</dt>
                 <dd>{money(payment.amount, payment.currency)}</dd>
@@ -85,14 +99,15 @@ export function PayReturn({ sessionId }: { sessionId: string | null }) {
                 <dd>{money(payment.total, payment.currency)}</dd>
               </div>
             </dl>
-            <p className="muted tiny">
+            <p className="help">
               Reference <code className="mono">{payment.paymentIntentId}</code>
             </p>
-          </>
+          </div>
         )}
-        <p>
-          <Link href={payment?.sellerSlug ? `/s/${payment.sellerSlug}` : '/'}>Back</Link>
-        </p>
+        <Link className="btn btn-secondary" href={payment?.sellerSlug ? `/s/${payment.sellerSlug}` : '/'}>
+          <Icon name="arrowLeft" />
+          <span>Back</span>
+        </Link>
       </div>
     </div>
   );

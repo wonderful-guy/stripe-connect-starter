@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { statusLabel } from './format';
+import { Icon, type IconName } from './ui';
 
 const tone: Record<string, string> = {
   active: 'green',
@@ -23,18 +24,45 @@ const tone: Record<string, string> = {
 };
 
 export function Badge({ status, children }: { status: string; children?: ReactNode }) {
-  return <span className={`badge badge-${tone[status] ?? 'gray'}`}>{children ?? statusLabel[status] ?? status}</span>;
+  return (
+    <span className={`badge badge-${tone[status] ?? 'gray'}`}>
+      <span className="badge-dot" aria-hidden="true" />
+      {children ?? statusLabel[status] ?? status}
+    </span>
+  );
 }
 
-export function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: ReactNode }) {
+export function Stat({
+  label,
+  value,
+  hint,
+  icon,
+  accent,
+}: {
+  label: string;
+  value: ReactNode;
+  hint?: ReactNode;
+  icon?: IconName;
+  accent?: boolean;
+}) {
   return (
-    <div className="stat">
-      <div className="stat-label">{label}</div>
+    <div className={`stat ${accent ? 'stat-accent' : ''}`}>
+      <div className="stat-label">
+        {icon && <Icon name={icon} size={14} />}
+        {label}
+      </div>
       <div className="stat-value">{value}</div>
       {hint ? <div className="stat-hint">{hint}</div> : null}
     </div>
   );
 }
+
+const noticeIcon: Record<string, IconName> = {
+  info: 'info',
+  warn: 'alert',
+  error: 'alert',
+  success: 'checkCircle',
+};
 
 export function Notice({
   kind = 'info',
@@ -45,13 +73,30 @@ export function Notice({
 }) {
   return (
     <div className={`notice notice-${kind}`} role={kind === 'error' ? 'alert' : 'status'}>
-      {children}
+      <Icon name={noticeIcon[kind]!} size={18} />
+      <div>{children}</div>
     </div>
   );
 }
 
-export function Empty({ children }: { children: ReactNode }) {
-  return <div className="empty">{children}</div>;
+export function Empty({
+  children,
+  icon = 'inbox',
+  action,
+}: {
+  children: ReactNode;
+  icon?: IconName;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="empty">
+      <div className="empty-art" aria-hidden="true">
+        <Icon name={icon} size={26} />
+      </div>
+      <p>{children}</p>
+      {action}
+    </div>
+  );
 }
 
 export function Mono({ children }: { children: ReactNode }) {
@@ -63,4 +108,14 @@ export function DisputeBadge({ status }: { status: string | null }) {
   if (status === 'won') return <Badge status="won">Dispute won</Badge>;
   if (status === 'lost') return <Badge status="lost">Dispute lost</Badge>;
   return <Badge status="needs_response">Disputed</Badge>;
+}
+
+/** Inline form error with an icon. */
+export function FieldError({ id, children }: { id?: string; children: ReactNode }) {
+  return (
+    <span id={id} className="field-error" role="alert">
+      <Icon name="alert" size={14} />
+      {children}
+    </span>
+  );
 }

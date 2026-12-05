@@ -1,10 +1,20 @@
 import { useEffect, useState, type AnchorHTMLAttributes, type MouseEvent } from 'react';
+import { flushSync } from 'react-dom';
+import { prefersReducedMotion } from './hooks';
 
 /** A tiny history router. The app has seven routes, so a library is not worth it. */
 export function navigate(to: string): void {
-  window.history.pushState(null, '', to);
-  window.dispatchEvent(new PopStateEvent('popstate'));
-  window.scrollTo(0, 0);
+  const go = () => {
+    window.history.pushState(null, '', to);
+    // Render the new page inside the callback so the browser can cross fade it.
+    flushSync(() => window.dispatchEvent(new PopStateEvent('popstate')));
+    window.scrollTo(0, 0);
+  };
+  if (typeof document.startViewTransition === 'function' && !prefersReducedMotion()) {
+    document.startViewTransition(go);
+  } else {
+    go();
+  }
 }
 
 export function useLocation(): { path: string; query: URLSearchParams } {

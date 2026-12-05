@@ -1,9 +1,10 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { api, type AppConfig } from '../api';
-import { Notice } from '../components';
+import { FieldError, Notice } from '../components';
 import { money, parseMoney } from '../format';
-import { newKey, useData } from '../hooks';
-import { initials } from './Home';
+import { newKey, useData, useSlider } from '../hooks';
+import { Link } from '../router';
+import { Avatar, Button, Icon, LoadingLabel, Money, Skeleton } from '../ui';
 
 interface PublicSeller {
   slug: string;
@@ -27,6 +28,7 @@ export function SellerPage({ slug, canceled }: { slug: string; canceled: boolean
   const [submitError, setSubmitError] = useState<string | null>(null);
   // One key per visit to this page: a double click reuses the same Checkout Session.
   const [clientKey] = useState(newKey);
+  const tips = useSlider<HTMLDivElement>(`${tipPct}-${seller ? 1 : 0}`);
 
   const currency = config?.currency ?? 'usd';
   const amount = parseMoney(amountText);
@@ -51,16 +53,44 @@ export function SellerPage({ slug, canceled }: { slug: string; canceled: boolean
     }
   };
 
-  if (error) return <Notice kind="error">{error}</Notice>;
-  if (!seller) return <p className="muted">Loading...</p>;
+  if (error)
+    return (
+      <div className="narrow">
+        <Notice kind="error">{error}</Notice>
+        <Link className="btn btn-secondary" href="/">
+          <Icon name="arrowLeft" />
+          <span>Back to the marketplace</span>
+        </Link>
+      </div>
+    );
+  if (!seller)
+    return (
+      <div className="pay-layout">
+        <LoadingLabel>Loading seller</LoadingLabel>
+        <div className="card pay-card" aria-hidden="true">
+          <div className="pay-head">
+            <Skeleton w={56} h={56} r="50%" />
+            <div className="skeleton-stack" style={{ flex: 1 }}>
+              <Skeleton w="50%" h={20} />
+              <Skeleton w="75%" />
+            </div>
+          </div>
+          <Skeleton h={56} r={12} />
+          <Skeleton h={40} r={999} />
+          <Skeleton h={90} r={12} />
+          <Skeleton h={48} r={10} />
+        </div>
+      </div>
+    );
+
+  const amountInvalid = amount === null;
+  const tooSmall = !amountInvalid && total < 50;
 
   return (
     <div className="pay-layout">
-      <form className="card pay-card" onSubmit={pay}>
+      <form className="card pay-card" onSubmit={pay} noValidate>
         <div className="pay-head">
-          <div className="avatar avatar-lg" aria-hidden="true">
-            {initials(seller.name)}
-          </div>
+          <Avatar name={seller.name} size="lg" />
           <div>
             <h1>{seller.name}</h1>
             <p className="muted">{seller.headline}</p>
@@ -74,29 +104,37 @@ export function SellerPage({ slug, canceled }: { slug: string; canceled: boolean
 
         <label>
           Amount
-          <div className="money-input">
-            <span>$</span>
+          <div className={`money-input money-input-lg ${amountInvalid || tooSmall ? 'invalid' : ''}`}>
+            <span aria-hidden="true">$</span>
             <input
               inputMode="decimal"
               value={amountText}
               onChange={(e) => setAmountText(e.target.value)}
-              aria-invalid={amount === null}
+              aria-invalid={amountInvalid || tooSmall}
               aria-describedby="amount-help"
+              autoComplete="off"
             />
           </div>
-          <span id="amount-help" className="muted tiny">
-            Minimum $0.50.
-          </span>
+          {amountInvalid ? (
+            <FieldError id="amount-help">Enter an amount like 12.50. Minimum $0.50.</FieldError>
+          ) : (
+            <span id="amount-help" className={tooSmall ? 'field-error' : 'help'}>
+              {tooSmall && <Icon name="alert" size={14} />}
+              Minimum $0.50.
+            </span>
+          )}
         </label>
 
         <fieldset>
           <legend>Tip</legend>
-          <div className="chips">
+          <div className="segmented" ref={tips.ref}>
+            <span className="slider" style={tips.style} aria-hidden="true" />
             {TIPS.map((p) => (
               <button
                 type="button"
                 key={p}
                 className={`chip ${tipPct === p ? 'on' : ''}`}
+                data-active={tipPct === p}
                 onClick={() => setTipPct(p)}
                 aria-pressed={tipPct === p}
               >
@@ -106,6 +144,7 @@ export function SellerPage({ slug, canceled }: { slug: string; canceled: boolean
             <button
               type="button"
               className={`chip ${tipPct === 'custom' ? 'on' : ''}`}
+              data-active={tipPct === 'custom'}
               onClick={() => setTipPct('custom')}
               aria-pressed={tipPct === 'custom'}
             >
@@ -113,14 +152,15 @@ export function SellerPage({ slug, canceled }: { slug: string; canceled: boolean
             </button>
           </div>
           {tipPct === 'custom' && (
-            <div className="money-input">
-              <span>$</span>
+            <div className="money-input reveal">
+              <span aria-hidden="true">$</span>
               <input
                 inputMode="decimal"
                 value={customTip}
                 onChange={(e) => setCustomTip(e.target.value)}
                 aria-label="Custom tip"
                 placeholder="5.00"
+                autoFocus
               />
             </div>
           )}
@@ -129,23 +169,35 @@ export function SellerPage({ slug, canceled }: { slug: string; canceled: boolean
         <dl className="summary">
           <div>
             <dt>Amount</dt>
-            <dd>{money(amount ?? 0, currency)}</dd>
+            <dd>
+              <Money value={amount ?? 0} currency={currency} />
+            </dd>
           </div>
           <div>
             <dt>Tip</dt>
-            <dd>{money(tip, currency)}</dd>
+            <dd>
+              <Money value={tip} currency={currency} />
+            </dd>
           </div>
           <div className="summary-total">
             <dt>Total</dt>
-            <dd>{money(total, currency)}</dd>
+            <dd>
+              <Money value={total} currency={currency} />
+            </dd>
           </div>
         </dl>
 
         {submitError && <Notice kind="error">{submitError}</Notice>}
-        <button className="btn btn-block" disabled={busy || amount === null || total < 50 || !seller.acceptsPayments}>
+        <Button
+          size="lg"
+          block
+          icon="lock"
+          loading={busy}
+          disabled={amount === null || total < 50 || !seller.acceptsPayments}
+        >
           {busy ? 'Opening checkout...' : `Pay ${money(total, currency)}`}
-        </button>
-        <p className="muted tiny center">
+        </Button>
+        <p className="help center">
           Card details are entered on {config?.mode === 'demo' ? 'the fake' : "Stripe's"} hosted checkout page. They
           never touch this server.
         </p>
